@@ -1,4 +1,4 @@
-﻿import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
+import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import React from "react";
 import ReactDOM from "react-dom";
 import { Jsme } from "jsme-react";
@@ -120,9 +120,9 @@ export const useJsmeBridgeData = ({
     };
     const tagLabelOverrides = {
         [combinedTagKey]: "亲核/亲电 (Nuc/Elec)",
-        [acidBaseTagKey]: "酸/碱 (Acid/Base)",
+        [acidBaseTagKey]: "酸/碱(Acid/Base)",
         [allTagsKey]: "全部显示",
-        protect: "保护基团 (Protect)",
+        protect: "保护基团（Protect）",
         break: "断键位点 (Break)",
     };
 
@@ -860,7 +860,7 @@ export const useJsmeBridgeData = ({
         }
 
         const mapNum = atomIndexToMap.value[atomIndex] || atomIndex;
-
+        console.log("getAtomInfo  handleAtomHover", mapNum);
         const info = getAtomInfo(mapNum);
 
         hoveredAtom.value = {
@@ -879,7 +879,6 @@ export const useJsmeBridgeData = ({
         if (event) {
             event.preventDefault();
             event.stopPropagation();
-            updateBondHover(event);
         }
 
         if (hoveredBond.value) {
@@ -904,6 +903,7 @@ export const useJsmeBridgeData = ({
         selectedBondKey.value = null;
         selectedAtom.value =
             hoveredAtom.value.mapNum || hoveredAtom.value.index;
+        console.log("getAtomInfo selectHoveredAtom", selectedAtom.value);
         const info = getAtomInfo(selectedAtom.value);
         const existingDraft = getDraftForMapNum(selectedAtom.value);
         selectedOriginalComment.value =
@@ -928,7 +928,7 @@ export const useJsmeBridgeData = ({
         if (!selectedAtom.value) {
             return "";
         }
-
+        console.log("getAtomInfo  selectedAtomLabel", selectedAtom.value);
         return getAtomInfo(selectedAtom.value).label || selectedAtom.value;
     });
 
@@ -1004,87 +1004,6 @@ export const useJsmeBridgeData = ({
             y: transform.offsetY - coords.y * transform.scale,
         };
     };
-
-    const bondSegmentsByKey = computed(() => {
-        const segments = {};
-        const mapToIndex = mapNumToIndex.value;
-
-        Object.values(bondInfoByKey.value).forEach((bond) => {
-            const [mapA, mapB] = bond.mapNums || [];
-            const indexA = mapToIndex[mapA] || mapA;
-            const indexB = mapToIndex[mapB] || mapB;
-            const posA = getAtomSvgPosition(indexA);
-            const posB = getAtomSvgPosition(indexB);
-            if (!posA || !posB) {
-                return;
-            }
-
-            segments[bond.key] = {
-                key: bond.key,
-                mapNums: [mapA, mapB],
-                x1: posA.x,
-                y1: posA.y,
-                x2: posB.x,
-                y2: posB.y,
-            };
-        });
-
-        return segments;
-    });
-
-    const bondHighlightSegments = computed(() => {
-        if (!selectedTag.value) {
-            return [];
-        }
-
-        const segments = [];
-        const segmentMap = bondSegmentsByKey.value;
-
-        if (selectedTag.value === allTagsKey) {
-            selectedBondKeys.value.forEach((bondKey) => {
-                const segment = segmentMap[bondKey];
-                if (!segment) {
-                    return;
-                }
-
-                const entries = Object.values(bondTagMap.value)
-                    .map((map) => map[bondKey])
-                    .filter(Boolean);
-                const entry = pickTagEntry(entries);
-                const color = entry
-                    ? getTagColorIndex(entry.tag, entry.value)
-                    : highlightColorIndex;
-
-                segments.push({ ...segment, color });
-            });
-
-            return segments;
-        }
-
-        const tagValues = bondTagMap.value[selectedTag.value] || {};
-        selectedBondKeys.value.forEach((bondKey) => {
-            const segment = segmentMap[bondKey];
-            if (!segment) {
-                return;
-            }
-            const entry = tagValues[bondKey];
-            const color = getTagColorIndex(
-                entry?.tag || selectedTag.value,
-                entry?.value
-            );
-            segments.push({ ...segment, color });
-        });
-
-        return segments;
-    });
-
-    const bondHighlightStrokeWidth = computed(() => {
-        const length = Number(bondLengthEstimate.value);
-        if (!Number.isFinite(length) || length <= 0) {
-            return 4;
-        }
-        return Math.max(length * 0.18, 3);
-    });
 
     const getSvgScale = (svg) => {
         if (!svg) {
@@ -1335,117 +1254,9 @@ export const useJsmeBridgeData = ({
         return null;
     };
 
-    const updateAtomHoverFromPointer = (event) => {
-        if (!event) {
-            return Boolean(hoveredAtom.value);
-        }
 
-        const point = getPointerSvgPoint(event);
-        if (!point) {
-            return Boolean(hoveredAtom.value);
-        }
 
-        const hasMapPositions =
-            Object.keys(mapTextPositions.value || {}).length > 0;
-        const hasCoords = Object.keys(atomCoordsByIndex.value || {}).length > 0;
-        if (!hasMapPositions && !hasCoords) {
-            return Boolean(hoveredAtom.value);
-        }
 
-        let mapNum = null;
-        let atomIndex = null;
-
-        const mapMatch = findClosestMapNumber(point);
-        if (mapMatch) {
-            mapNum = mapMatch.mapNum;
-            atomIndex = mapNumToIndex.value[mapNum] || mapNum;
-        } else {
-            const atomMatch = findClosestAtomIndex(point);
-            if (atomMatch) {
-                atomIndex = atomMatch.atomIndex;
-                mapNum = atomIndexToMap.value[atomIndex] || atomIndex;
-            }
-        }
-
-        if (!Number.isFinite(mapNum) || mapNum <= 0) {
-            hoveredAtom.value = null;
-            return false;
-        }
-
-        const info = getAtomInfo(mapNum);
-        hoveredAtom.value = {
-            index: atomIndex || mapNum,
-            mapNum,
-            ...info,
-        };
-        return true;
-    };
-
-    const getDistanceToSegment = (point, a, b) => {
-        const dx = b.x - a.x;
-        const dy = b.y - a.y;
-        if (dx === 0 && dy === 0) {
-            return Math.hypot(point.x - a.x, point.y - a.y);
-        }
-
-        const t =
-            ((point.x - a.x) * dx + (point.y - a.y) * dy) / (dx * dx + dy * dy);
-        const clamped = Math.max(0, Math.min(1, t));
-        const projX = a.x + clamped * dx;
-        const projY = a.y + clamped * dy;
-        return Math.hypot(point.x - projX, point.y - projY);
-    };
-
-    const updateBondHover = (event) => {
-        if (updateAtomHoverFromPointer(event)) {
-            hoveredBond.value = null;
-            return;
-        }
-
-        const point = getPointerSvgPoint(event);
-        if (!point) {
-            hoveredBond.value = null;
-            return;
-        }
-
-        const segments = Object.values(bondSegmentsByKey.value);
-        if (segments.length === 0) {
-            hoveredBond.value = null;
-            return;
-        }
-
-        const threshold = Number.isFinite(bondLengthEstimate.value)
-            ? Math.max(bondLengthEstimate.value * 0.25, 6)
-            : 8;
-        let best = null;
-        let bestDistance = Infinity;
-
-        segments.forEach((segment) => {
-            const distance = getDistanceToSegment(
-                point,
-                { x: segment.x1, y: segment.y1 },
-                { x: segment.x2, y: segment.y2 }
-            );
-            if (distance < bestDistance) {
-                bestDistance = distance;
-                best = segment;
-            }
-        });
-
-        if (!best || bestDistance > threshold) {
-            hoveredBond.value = null;
-            return;
-        }
-
-        const info = getBondInfo(best.key);
-        hoveredBond.value = {
-            key: best.key,
-            label: info.label,
-            comments: info.comments,
-            detail: info.detail,
-            mapNums: best.mapNums,
-        };
-    };
 
     const updateOverlaySize = () => {
         const target = getCanvasElement();
@@ -2084,8 +1895,6 @@ export const useJsmeBridgeData = ({
         selectedTagAtoms,
         selectedAtomLabel,
         overlayViewBox,
-        bondHighlightSegments,
-        bondHighlightStrokeWidth,
         getTagStroke,
         saveCurrentDraft,
         openDraftModal,
@@ -2094,7 +1903,7 @@ export const useJsmeBridgeData = ({
         removeDraft,
         clearSelectedAtom,
         selectHoveredAtom,
-        updateBondHover,
         clearHover,
     };
 };
+

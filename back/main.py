@@ -31,7 +31,7 @@ def _add_cors_headers(response):
         response.headers['Access-Control-Allow-Headers'] = 'Content-Type'
     return response
 
-FILE_PATH = r"Z:\ZXY\chemSVG\PGL_visualization\test_1.json"
+FILE_PATH = r"D:\chemSVG\front\test_1.json"
 
 
 @app.get("/api/file")

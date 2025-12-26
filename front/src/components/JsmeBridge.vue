@@ -51,24 +51,6 @@
                     <div ref="canvasRef" class="jsme-canvas">
                         <div ref="containerRef" class="jsme-container"></div>
 
-                        <!-- <svg
-                            v-if="overlayViewBox"
-                            class="jsme-overlay"
-                            :viewBox="overlayViewBox"
-                            aria-hidden="true"
-                        >
-                            <line
-                                v-for="segment in bondHighlightSegments"
-                                :key="`${segment.key}-${segment.color}`"
-                                class="bond-highlight-line"
-                                :x1="segment.x1"
-                                :y1="segment.y1"
-                                :x2="segment.x2"
-                                :y2="segment.y2"
-                                :stroke="getTagStroke(segment.color)"
-                                :stroke-width="bondHighlightStrokeWidth"
-                            />
-                        </svg> -->
                         <div
                             v-if="hoveredItem"
                             class="jsme-tooltip"
@@ -83,9 +65,9 @@
                             >
                                 {{ hoveredItem.comments }}
                             </div>
-                            <div v-if="hoveredItem.detail" class="tooltip-line">
-                                标注：{{ hoveredItem.detail }}
-                            </div>
+<!--                            <div v-if="hoveredItem.detail" class="tooltip-line">-->
+<!--                                标注：{{ hoveredItem.detail }}-->
+<!--                            </div>-->
                         </div>
                     </div>
                 </div>
@@ -322,8 +304,6 @@ const {
     selectedTagAtoms,
     selectedAtomLabel,
     overlayViewBox,
-    bondHighlightSegments,
-    bondHighlightStrokeWidth,
     getTagStroke,
     saveCurrentDraft,
     openDraftModal,
@@ -332,7 +312,6 @@ const {
     removeDraft,
     clearSelectedAtom,
     selectHoveredAtom,
-    updateBondHover,
     clearHover,
 } = useJsmeBridgeData({
     moleculeRef,
@@ -343,6 +322,7 @@ const {
 });
 
 const hoveredItem = computed(() => hoveredAtom.value || hoveredBond.value);
+// const hoveredItem = computed(() => hoveredAtom.value);
 const combinedTagKey = "nuc_elec";
 const acidBaseTagKey = "acid_base";
 const allTagsKey = "all";
@@ -449,7 +429,6 @@ const updateTooltip = (event) => {
         return;
     }
 
-    updateBondHover(event);
     const rect = canvasRef.value.getBoundingClientRect();
     tooltip.value = {
         x: event.clientX - rect.left + 14,
